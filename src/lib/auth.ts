@@ -26,6 +26,7 @@ export const authOptions: NextAuthOptions = {
 
         const user = await db.user.findUnique({ where: { email } })
         if (!user) return null
+        if (!user.emailVerified) return null
 
         const isValid = await compare(password, user.password)
         if (!isValid) return null
@@ -59,5 +60,6 @@ export const authOptions: NextAuthOptions = {
   },
   session: {
     strategy: 'jwt',
+    maxAge: 24 * 60 * 60,
   },
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { passwordSchema } from './password'
 
 export const loginSchema = z.object({
   email: z.string().email({ message: 'Invalid email address' }),
@@ -7,12 +8,7 @@ export const loginSchema = z.object({
 
 export const signupSchema = z.object({
   email: z.string().email({ message: 'Invalid email address' }),
-  password: z
-    .string()
-    .min(8, { message: 'Password must be at least 8 characters' })
-    .regex(/[A-Z]/, { message: 'Must contain at least one uppercase letter' })
-    .regex(/[0-9]/, { message: 'Must contain at least one number' })
-    .regex(/[^A-Za-z0-9]/, { message: 'Must contain at least one special character' }),
+  password: passwordSchema,
 })
 
 export type LoginInput = z.infer<typeof loginSchema>

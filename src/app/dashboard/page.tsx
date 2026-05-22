@@ -10,5 +10,9 @@ export default async function DashboardPage() {
     redirect('/login')
   }
 
+  if (!session.user.emailVerified) {
+    redirect('/verify-email?error=unverified')
+  }
+
   return <DashboardContent email={session.user.email ?? ''} />
 }

@@ -1,8 +1,11 @@
 import { hash } from 'bcryptjs'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { SALT_ROUNDS } from '@/lib/constants'
+import { SALT_ROUNDS, MAX_BODY_BYTES } from '@/lib/constants'
 import { passwordSchema } from '@/lib/validations/password'
+import { rateLimit } from '@/lib/rate-limit'
+import { validateOrigin } from '@/lib/csrf'
+import { getIp } from '@/lib/ip'
 
 const resetPasswordSchema = z.object({
   token: z.string().min(1),
@@ -11,7 +14,28 @@ const resetPasswordSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json()
+    if (!validateOrigin(req)) {
+      return Response.json({ success: false, message: 'Invalid request origin' }, { status: 403 })
+    }
+
+    const ip = getIp(req)
+    const { allowed } = await rateLimit(`reset-password:${ip}`, 5, 600)
+    if (!allowed) {
+      return Response.json({ success: false, message: 'Too many requests. Please try again later.' }, { status: 429 })
+    }
+
+    const contentLength = parseInt(req.headers.get('content-length') || '0', 10)
+    if (contentLength > MAX_BODY_BYTES) {
+      return Response.json({ success: false, message: 'Request body too large' }, { status: 413 })
+    }
+
+    let body: unknown
+    try {
+      body = await req.json()
+    } catch {
+      return Response.json({ success: false, message: 'Invalid JSON in request body' }, { status: 400 })
+    }
+
     const parsed = resetPasswordSchema.safeParse(body)
 
     if (!parsed.success) {
@@ -39,15 +63,16 @@ export async function POST(req: Request) {
 
     const hashedPassword = await hash(password, SALT_ROUNDS)
 
-    await db.user.update({
-      where: { id: record.userId },
-      data: { password: hashedPassword },
-    })
-
-    await db.passwordResetToken.update({
-      where: { id: record.id },
-      data: { used: true },
-    })
+    await db.$transaction([
+      db.user.update({
+        where: { id: record.userId },
+        data: { password: hashedPassword },
+      }),
+      db.passwordResetToken.update({
+        where: { id: record.id },
+        data: { used: true },
+      }),
+    ])
 
     return Response.json({ success: true, message: 'Password has been reset. You can now sign in.' }, { status: 200 })
   } catch (error) {

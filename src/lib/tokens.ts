@@ -7,6 +7,8 @@ export function generateToken(): string {
 }
 
 export async function createVerificationToken(userId: string): Promise<string> {
+  await db.verificationToken.deleteMany({ where: { userId } })
+
   const token = generateToken()
 
   await db.verificationToken.create({

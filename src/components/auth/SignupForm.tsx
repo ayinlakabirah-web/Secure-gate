@@ -47,7 +47,7 @@ export function SignupForm() {
     }
 
     setSuccess(data.message)
-    setTimeout(() => router.push('/login'), 2000)
+    setTimeout(() => router.push('/login'), 3000)
   }
 
   const passwordErrors = fieldErrors.password?.join(', ')
@@ -74,6 +74,9 @@ export function SignupForm() {
       />
       {generalError && <p className="text-sg-error text-xs">{generalError}</p>}
       {success && <p className="text-sg-success text-xs">{success}</p>}
+      {success && (
+        <p className="text-sg-text-secondary text-xs">Redirecting to sign in page...</p>
+      )}
       <Button type="submit" isLoading={isLoading} className="w-full">
         Create Account
       </Button>
